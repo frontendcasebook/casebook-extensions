@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Console Coach</title>
+<style>
+  :root { color-scheme: light; font: 12px/1.45 system-ui, sans-serif; }
+  :root.dark { color-scheme: dark; }
+  body { margin: 0; background: Canvas; color: CanvasText; height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid GrayText; }
+  button { font: inherit; min-height: 24px; }
+  #status { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); }
+  aside { padding: 8px; border-right: 1px solid color-mix(in srgb, GrayText 35%, transparent); min-width: 0; overflow: auto; }
+  section { padding: 8px 12px; min-width: 0; overflow: auto; }
+  @media (max-width: 720px) { main { grid-template-columns: 1fr; overflow: auto; } aside, section { overflow: visible; } }
+  h2 { font-size: 12px; margin: 0 0 6px; }
+  #errors { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow: auto; }
+  #errors button { display: block; width: 100%; text-align: left; padding: 4px 6px; margin-bottom: 4px; font-family: ui-monospace, monospace; overflow-wrap: anywhere; white-space: normal; }
+  #errors button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .count { font-family: system-ui, sans-serif; opacity: 0.75; }
+  textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; margin: 2px 0 8px; }
+  #paste { font-family: ui-monospace, monospace; }
+  label { font-weight: 600; display: block; }
+  pre { font-family: ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; }
+  #error { font-weight: 600; color: #D4003B; }
+  :root.dark #error { color: #FF6B8B; }
+  #hint h3 { font-size: 12px; margin: 12px 0 4px; }
+  #hint ol, #hint ul { margin: 0; padding-left: 1.4em; }
+  #hint p { margin: 0 0 4px; }
+  #also li { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+  #summary { font-family: ui-monospace, monospace; }
+  p.empty { margin: 0 0 8px; }
+</style>
+<header>
+  <button id="reload" type="button">Reload and watch</button>
+  <button id="clear" type="button">Clear</button>
+  <span id="status" role="status">Starting…</span>
+</header>
+<main>
+  <aside>
+    <h2>Errors on this page</h2>
+    <ul id="errors"></ul>
+    <p class="empty" id="none">None yet. Uncaught errors and rejected promises show here as they happen.</p>
+    <label for="paste">Or paste a message from the Console</label>
+    <textarea id="paste" rows="4" placeholder="Uncaught TypeError: …"></textarea>
+    <button id="use" type="button">Coach me on this</button>
+  </aside>
+  <section id="coach" hidden>
+    <pre id="error"></pre>
+    <details id="stack-box"><summary>Stack</summary><pre id="stack"></pre></details>
+    <form id="questions">
+      <p>Before the hint, four questions. Short answers are fine.</p>
+      <label for="repeat">1. Can you make it happen again? The address, the clicks, the data.</label>
+      <textarea id="repeat" name="repeat" rows="2" required></textarea>
+      <label for="where">2. Where is it? The file and line in your own code, the request, or the build step.</label>
+      <textarea id="where" name="where" rows="2" required></textarea>
+      <label for="guess">3. Your guess, in one sentence: I think … because …</label>
+      <textarea id="guess" name="guess" rows="2" required></textarea>
+      <label for="test">4. One test that would show the guess is right or wrong, like logging a value or a hard reload.</label>
+      <textarea id="test" name="test" rows="2" required></textarea>
+      <button type="submit">Show the hint</button>
+    </form>
+    <div id="hint" hidden>
+      <p id="how"></p>
+      <h3>What it means</h3>
+      <p id="concept"></p>
+      <h3>What to check</h3>
+      <ol id="check"></ol>
+      <div id="also-box">
+        <h3>The same error in other browsers</h3>
+        <ul id="also"></ul>
+      </div>
+      <h3>The case</h3>
+      <p><a id="case" target="_blank" rel="noopener"></a></p>
+      <h3>To ask for help, paste this</h3>
+      <textarea id="summary" rows="7" readonly></textarea>
+      <button id="copy" type="button">Copy</button>
+    </div>
+  </section>
+</main>
+<script src="panel.js" type="module"></script>
+</html>

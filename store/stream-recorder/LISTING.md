@@ -10,7 +10,7 @@ One package for every store: `npm run package` writes `dist/stream-recorder-<ver
 - **Support:** https://github.com/frontendcasebook/casebook-extensions/issues
 - **Privacy policy:** https://github.com/frontendcasebook/casebook-extensions/blob/main/PRIVACY.md
 - **Licence:** MIT
-- **Category:** Developer Tools (Chrome, Edge, Opera); Web Development (Firefox desktop)
+- **Category:** Developer Tools (Chrome, Edge); Web Development (Opera, Firefox desktop). Opera has no Developer Tools category.
 - **Desktop only:** it is a DevTools panel, and phone browsers have no DevTools.
 
 ### Description (Edge needs 250 to 10,000 characters; Opera asks how it is used and what it looks like)
@@ -57,7 +57,7 @@ Shots 1 and 2 are real captures of Chromium's own DevTools, in its dark theme, w
 ## Microsoft Edge Add-ons
 
 - **Search terms:** DevTools, streaming, server-sent events, SSE, fetch, AI chat, time to first token
-- **Privacy:** the extension reads the inspected page's streamed responses on the device only, while the user records. It collects and transmits no personal information. Link the privacy policy above.
+- **Privacy page:** Partner Center asks what Chrome asks. Give the same answers as in the Chrome Web Store section above: the single purpose, a justification for each permission, No to remote code, the same data usage boxes and all the certifications, then the privacy policy URL.
 - **Availability:** public, all markets.
 
 ## Opera add-ons

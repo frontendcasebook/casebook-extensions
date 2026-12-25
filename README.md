@@ -4,6 +4,7 @@ Browser extensions from [The Frontend Casebook](https://frontendcasebook.com), o
 
 | Extension | What it does | Browsers |
 | --- | --- | --- |
+| [Console Coach](extensions/console-coach) | A DevTools panel that asks four questions about a console error, then shows what it means, what to check and the case behind it | Chrome, Edge and Opera (tested in Chromium, its DevTools panel included); Firefox desktop (error catching tested; the panel inside Firefox's DevTools not yet). Its matching is tested on Chrome, Firefox and Safari wording. Desktop only |
 | [Overflow Detective](extensions/overflow-detective) | Outlines what makes the page scroll sideways or cuts text off, and names the CSS cause of each | Chrome, Edge and Opera (tested in Chromium); Firefox (tested on desktop); Safari and Firefox for Android (not tested yet) |
 | [Stream Recorder](extensions/stream-recorder) | A DevTools panel that times each chunk of streamed fetch and server-sent event responses, and saves them as a test tape | Chrome, Edge and Opera (tested in Chromium, its DevTools panel included); Firefox desktop (recorder tested; the panel inside Firefox's DevTools not yet). Desktop only: phones have no DevTools |
 | [Worst Case Switch](extensions/worst-case) | Rewrites the current tab's JSON API responses into worst-case data, like 80-character tokens, emoji or empty lists, until you turn it off | Chrome, Edge and Opera (tested in Chromium); Firefox (tested on desktop); Safari and Firefox for Android (not tested yet) |
@@ -33,6 +34,22 @@ It is on for one tab at a time: other tabs on the same site keep the real data. 
 
 It uses the same generator as the [worst-case data page](https://frontendcasebook.com/tools/fixtures/) and `layout-lint --worst-case`.
 
+## Console Coach
+
+![Console Coach in Chromium's DevTools: an uncaught TypeError picked from the page, with the four questions answered and the hint below](store/console-coach/screenshot-2-hint.png)
+
+Pasting a stack trace into a chat gets a fix, and the same kind of bug comes back. Console Coach asks first. Open DevTools on your page and pick the **Coach** tab. Uncaught errors and rejected promises appear in a list as they happen; **Reload and watch** catches the ones thrown while the page loads. Pick one, or paste a message from the Console, and answer four questions: how to make it happen again, where it is, your guess, and one test. Then it shows:
+
+- what the message means, in two sentences;
+- three things to check in DevTools;
+- the same error as the other browsers word it;
+- the Casebook case that explains it, with a demo and the fix;
+- your answers as a summary, ready to paste when you ask someone for help.
+
+It matches messages with the error atlas from [`@frontendcasebook/explain`](https://www.npmjs.com/package/@frontendcasebook/explain): 12 errors in their Chrome, Firefox and Safari wording, taken from each engine's source, plus 10 phrases that point to a case. Everything ships inside the extension and works offline. A message the atlas doesn't know gets general steps and the [errors page](https://frontendcasebook.com/errors/).
+
+The list shows only what the page itself can see. Messages the browser prints on its own, like CORS and Content Security Policy blocks, never reach the page, and Chromium doesn't tell the page about a rejected `res.json()`: copy those from the Console and paste them in.
+
 ## Stream Recorder
 
 ![Stream Recorder in Chromium's DevTools: a streamed chat reply listed chunk by chunk, with a 1,472 ms stall in red](store/stream-recorder/screenshot-2-chunks.png)
@@ -58,7 +75,7 @@ export default {
 
 ## Install
 
-Store listings are on their way. Until then, load an extension unpacked, with `<name>` as `overflow-detective`, `worst-case` or `stream-recorder`:
+Store listings are on their way. Until then, load an extension unpacked, with `<name>` as `overflow-detective`, `worst-case`, `stream-recorder` or `console-coach`:
 
 - **Chrome, Edge, Opera:** open `chrome://extensions` (`edge://extensions`, `opera://extensions`), turn on Developer mode, choose **Load unpacked** and pick `extensions/<name>`.
 - **Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…** and pick `extensions/<name>/manifest.json`.
@@ -68,17 +85,18 @@ Store listings are on their way. Until then, load an extension unpacked, with `<
 
 ```sh
 npm ci
-npx playwright install chromium firefox
+npx playwright install chromium firefox webkit
 npm run lint      # web-ext lint, Firefox desktop and Android rules included
-npm test          # Chromium and Firefox: Overflow Detective against the bookmarklet on ten pages, Worst Case Switch on a sample app, Stream Recorder on timed streams and in Chromium's DevTools
+npm test          # Chromium and Firefox: Overflow Detective against the bookmarklet on ten pages, Worst Case Switch on a sample app, Stream Recorder on timed streams, Console Coach on real errors in all three engines, both panels inside Chromium's DevTools
 npm run package   # dist/<extension>-<version>.zip, one ZIP for every store
 ```
 
-`npm run sync` writes three files from `@frontendcasebook/layout-lint`, with their `import` and `export` lines removed:
+`npm run sync` writes five files from the published packages:
 
-- `extensions/overflow-detective/detector.js`, from the overflow detector;
-- `extensions/worst-case/worst-case.js`, the worst-case generator joined with `src/worst-case-rewrite.js`;
-- `extensions/worst-case/variants.json`, the variant names and descriptions the popup lists.
+- `extensions/overflow-detective/detector.js`, the overflow detector from `@frontendcasebook/layout-lint`, with its `import` and `export` lines removed;
+- `extensions/worst-case/worst-case.js`, layout-lint's worst-case generator joined with `src/worst-case-rewrite.js`;
+- `extensions/worst-case/variants.json`, the variant names and descriptions the popup lists;
+- `extensions/console-coach/errors.js` and `atlas.js`, the matcher and error atlas from `@frontendcasebook/explain`.
 
 A test fails if a committed copy drifts from the package. `npm run icons` renders each `icon.svg`, and `node scripts/store-images.mjs` renders the store images in `store/`.
 
