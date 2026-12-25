@@ -1,0 +1,54 @@
+[
+  {
+    "name": "Long text",
+    "about": "Every text field over 100 characters, with spaces; long emails, URLs and 80-character IDs."
+  },
+  {
+    "name": "No spaces",
+    "about": "Every text field one 80-character token with nowhere to break."
+  },
+  {
+    "name": "Empty",
+    "about": "Empty strings, zeros, false, and empty lists inside each item."
+  },
+  {
+    "name": "No items",
+    "about": "Every list empty, the whole result included: the empty state."
+  },
+  {
+    "name": "One letter",
+    "about": "Every text field a single character."
+  },
+  {
+    "name": "Huge numbers",
+    "about": "Every number 12 digits long, decimals kept."
+  },
+  {
+    "name": "Negative numbers",
+    "about": "Every number below zero."
+  },
+  {
+    "name": "Not Latin, with emoji",
+    "about": "Accents, Chinese, Greek and emoji, including a joined emoji sequence."
+  },
+  {
+    "name": "Right to left",
+    "about": "Arabic text in every text field."
+  },
+  {
+    "name": "Far dates",
+    "about": "Dates at the edges: 1 January 1970 and 31 December 9999."
+  },
+  {
+    "name": "One item",
+    "about": "Every list cut to its first item."
+  },
+  {
+    "name": "40 items",
+    "about": "Every list grown to 40 items, IDs kept unique."
+  },
+  {
+    "name": "Nulls",
+    "about": "Every value null, as a missing field often arrives."
+  }
+]

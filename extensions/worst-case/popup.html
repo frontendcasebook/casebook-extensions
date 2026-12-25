@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Worst Case Switch</title>
+<style>
+  body { width: 20rem; margin: 0; padding: 1rem; font: 15px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 1.15rem; margin: 0 0 0.5rem; }
+  p { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
+  label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+  select, button { font: inherit; width: 100%; min-height: 44px; }
+  button { margin-top: 0.75rem; }
+  #about { font-size: 0.9rem; margin-top: 0.5rem; }
+</style>
+<h1>Worst Case Switch</h1>
+<p id="status" role="status">Checking this tab…</p>
+<form id="form" hidden>
+  <label for="variant">Rewrite this tab's JSON responses as</label>
+  <select id="variant"></select>
+  <p id="about"></p>
+  <button id="go" type="submit"></button>
+</form>
+<script src="popup.js" type="module"></script>
+</html>
