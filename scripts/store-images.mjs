@@ -12,6 +12,8 @@ const SAGE = '#7CA897';
 const PAPER = '#FAFAF8';
 const DEMO = (body) => `<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:0;padding:20px;font:17px/1.45 system-ui,sans-serif;color:${INK}}h2{margin:0 0 12px}ul{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #ddd}</style>${body}`;
 
+const FORM = (css, body) => DEMO(`<style>label{display:block;margin:12px 0 4px}input[type=text]{width:100%;box-sizing:border-box;padding:8px;font:inherit}.row{display:flex;gap:10px;margin-top:16px}button{font:inherit;padding:10px 16px}${css}</style>${body}`);
+
 const SHOTS = {
   'overflow-detective': [
     ['1-culprit', 'One click outlines what makes the page scroll sideways, and says why: here, an email with no place to break, in a row that won’t shrink.',
@@ -20,6 +22,14 @@ const SHOTS = {
       DEMO('<h2>Orders</h2><ul><li><b>#1042</b><span style="width:150px;overflow:hidden;white-space:nowrap">Waiting for the warehouse to confirm the delivery slot</span></li><li><b>#1043</b><span>Shipped</span></li></ul>')],
     ['3-clean', 'No sideways scroll? It says so, at the width you are looking at. Nothing leaves the page: it runs only when you click it.',
       DEMO('<h2>Settings</h2><p>Text that wraps the way text should, at any width.</p><ul><li><b>Theme</b><span>Light</span></li><li><b>Language</b><span>English</span></li></ul>')],
+  ],
+  'focus-trail': [
+    ['1-jump', 'One click focuses every tab stop on the page, the way Tab would. Here the buttons are laid out backwards, so Tab goes from Pay now to Back, against the reading order.',
+      FORM('.row{flex-direction:row-reverse;justify-content:flex-end}', '<h2>Checkout</h2><label for="n">Name on card</label><input type="text" id="n" value="Ann Lee"><div class="row"><button>Pay now</button><button>Back</button></div>')],
+    ['2-ring', 'It flags each stop that shows nothing when it has focus: outline: none with nothing in its place, or a checkbox hidden from view. Click again to clear it.',
+      FORM('.save{outline:none}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}', '<h2>Profile</h2><label for="e">Email</label><input type="text" id="e" value="ann@example.com"><label><input type="checkbox" class="sr"> Send me the newsletter</label><div class="row"><button class="save">Save</button></div>')],
+    ['3-clean', 'When focus follows the layout and every stop shows a ring, it says so. It runs only when you click it, and sends nothing anywhere.',
+      FORM('', '<h2>Sign up</h2><label for="u">Email</label><input type="text" id="u" value="sam@example.com"><div class="row"><button>Create account</button></div>')],
   ],
 };
 
@@ -199,6 +209,7 @@ const codeBlock = (text) => `<pre style="margin:0;height:430px;box-sizing:border
 
 const phoneImage = (src, popup, top = 56) => `<div style="position:relative;flex:none;width:394px;height:704px"><img src="${src}" style="width:390px;height:700px;border:2px solid ${INK};border-radius:28px;display:block"><img src="${popup}" style="position:absolute;top:${top}px;left:250px;width:352px;border:1px solid #ccc;border-radius:12px;box-shadow:0 12px 40px rgba(45,42,62,.25);background:#fff"></div>`;
 
+const DETECTORS = { 'overflow-detective': 'detector.js', 'focus-trail': 'trail.js' };
 const browser = await chromium.launch();
 const captures = await worstCaseCaptures();
 SHOTS['worst-case'] = [
@@ -223,7 +234,7 @@ for (const [name, shots] of Object.entries(SHOTS)) {
   await mkdir(out, { recursive: true });
   const { name: title } = JSON.parse(await readFile(`extensions/${name}/manifest.json`, 'utf8'));
   const icon = await readFile(`extensions/${name}/icon.svg`, 'utf8');
-  const detector = name === 'overflow-detective' && (await readFile(`extensions/${name}/detector.js`, 'utf8'));
+  const detector = DETECTORS[name] && (await readFile(`extensions/${name}/${DETECTORS[name]}`, 'utf8'));
   for (const [file, caption, demo] of shots) {
     for (const [w, h, suffix] of [[1280, 800, ''], [800, 500, '-800x500']]) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: w / 1280 });

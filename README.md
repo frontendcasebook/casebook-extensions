@@ -5,6 +5,7 @@ Browser extensions from [The Frontend Casebook](https://frontendcasebook.com), o
 | Extension | What it does | Browsers |
 | --- | --- | --- |
 | [Console Coach](extensions/console-coach) | A DevTools panel that asks four questions about a console error, then shows what it means, what to check and the case behind it | Chrome, Edge and Opera (tested in Chromium, its DevTools panel included); Firefox desktop (error catching tested; the panel inside Firefox's DevTools not yet). Its matching is tested on Chrome, Firefox and Safari wording. Desktop only |
+| [Focus Trail](extensions/focus-trail) | Focuses each tab stop on the page, flags the ones that show no focus, and flags where Tab jumps against the reading order, with the CSS cause | Chrome, Edge and Opera (tested in Chromium); Firefox (tested on desktop); the same script tested in WebKit; Safari and Firefox for Android (not tested yet) |
 | [Overflow Detective](extensions/overflow-detective) | Outlines what makes the page scroll sideways or cuts text off, and names the CSS cause of each | Chrome, Edge and Opera (tested in Chromium); Firefox (tested on desktop); Safari and Firefox for Android (not tested yet) |
 | [Stream Recorder](extensions/stream-recorder) | A DevTools panel that times each chunk of streamed fetch and server-sent event responses, and saves them as a test tape | Chrome, Edge and Opera (tested in Chromium, its DevTools panel included); Firefox desktop (recorder tested; the panel inside Firefox's DevTools not yet). Desktop only: phones have no DevTools |
 | [Worst Case Switch](extensions/worst-case) | Rewrites the current tab's JSON API responses into worst-case data, like 80-character tokens, emoji or empty lists, until you turn it off | Chrome, Edge and Opera (tested in Chromium); Firefox (tested on desktop); Safari and Firefox for Android (not tested yet) |
@@ -23,6 +24,29 @@ The page scrolls 250px sideways at 390px wide. Outlined: 1.
 Click again, or press **Close**, to remove the outlines and the panel. The full list goes to the console as a table.
 
 It is the same detector as the [bookmarklet on frontendcasebook.com/tools/overflow/](https://frontendcasebook.com/tools/overflow/) and the [`layout-lint`](https://www.npmjs.com/package/@frontendcasebook/layout-lint) command. Unlike the bookmarklet, it also works on pages whose Content Security Policy blocks bookmarklets.
+
+## Focus Trail
+
+![Focus Trail on a checkout form: Pay now and Back are numbered 2 and 3, and the panel says Tab goes left because of flex-direction: row-reverse](store/focus-trail/screenshot-1-jump.png)
+
+Click the button on any page. It focuses every tab stop once, the way pressing Tab would, and a panel at the bottom lists what keyboard users would trip on:
+
+```
+21 tab stops. Tab jumps against the reading order 4 times. 3 stops show nothing when it has focus.
+Tab 5 → 6 goes left, from "First" to "Second". flex-direction: row-reverse or column-reverse shows the items backwards, while Tab follows the HTML.
+Tab 8, "Save" (p > button.bare): nothing on screen changes when it has focus.
+Tab 12, "Subscribe" (p > label > input.sr): focus lands on something nobody can see, because it is smaller than 2px.
+```
+
+- **Order jumps:** Tab goes up, or back along a line, against the layout. Each one names the likely cause: a positive `tabindex`, CSS `order`, a reversed flex row, grid placement, `grid-auto-flow: dense`, positioning, a float or a transform. Moving from the bottom of one column to the top of the next is not a jump.
+- **No visible focus:** it compares the stop's look before and after focus: its outline, shadow, border, colours, text decoration and transform, and those of its `::before` and `::after`, its three nearest ancestors (for `:focus-within`), its next two siblings and its labels (for a custom checkbox drawn next to a hidden input). A ring with a transparent colour counts as none. Transitions are turned off while it measures, so a ring that fades in is seen.
+- **Focus you can't see:** a stop smaller than 2px, off the page, at `opacity: 0`, or cut off by an ancestor's `overflow: hidden`, unless something next to it changes.
+
+The flagged stops get their Tab number on the page. Click again, or press **Close**, to remove everything; Close gives focus back to where it was. The full list goes to the console as a table.
+
+The Tab order follows the rules of the [Focus order view](https://frontendcasebook.com/tools/focus/) on frontendcasebook.com, and on that tool's sample page both give the same order in Chromium and Firefox. The Focus order view works on HTML you paste; Focus Trail works on the live page, with its real styles and scripts, and can focus each stop for real.
+
+What it doesn't see: tab stops inside iframes and shadow roots, and focus moved by the page's own scripts. A ring that is there but too faint to see, or hidden under another element, counts as shown. Focusing each stop fires the page's own focus and blur handlers, as Tab would. On a page with 3,000 tab stops it takes about 4 seconds in Chrome and 1 in Firefox.
 
 ## Worst Case Switch
 
@@ -75,7 +99,7 @@ export default {
 
 ## Install
 
-Store listings are on their way. Until then, load an extension unpacked, with `<name>` as `overflow-detective`, `worst-case`, `stream-recorder` or `console-coach`:
+Store listings are on their way. Until then, load an extension unpacked, with `<name>` as `overflow-detective`, `worst-case`, `stream-recorder`, `console-coach` or `focus-trail`:
 
 - **Chrome, Edge, Opera:** open `chrome://extensions` (`edge://extensions`, `opera://extensions`), turn on Developer mode, choose **Load unpacked** and pick `extensions/<name>`.
 - **Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…** and pick `extensions/<name>/manifest.json`.
@@ -87,7 +111,7 @@ Store listings are on their way. Until then, load an extension unpacked, with `<
 npm ci
 npx playwright install chromium firefox webkit
 npm run lint      # web-ext lint, Firefox desktop and Android rules included
-npm test          # Chromium and Firefox: Overflow Detective against the bookmarklet on ten pages, Worst Case Switch on a sample app, Stream Recorder on timed streams, Console Coach on real errors in all three engines, both panels inside Chromium's DevTools
+npm test          # Chromium, Firefox and WebKit: Overflow Detective against the bookmarklet on ten pages, Worst Case Switch on a sample app, Stream Recorder on timed streams, Console Coach on real errors in all three engines, both panels inside Chromium's DevTools, Focus Trail on a seeded page in all three engines
 npm run package   # dist/<extension>-<version>.zip, one ZIP for every store
 ```
 
