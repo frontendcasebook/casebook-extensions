@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Stream Recorder</title>
+<style>
+  :root { color-scheme: light; font: 12px/1.4 system-ui, sans-serif; }
+  :root.dark { color-scheme: dark; }
+  body { margin: 0; background: Canvas; color: CanvasText; }
+  header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid GrayText; }
+  button { font: inherit; min-height: 24px; }
+  #status { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 3px 8px; border-bottom: 1px solid color-mix(in srgb, GrayText 35%, transparent); vertical-align: top; }
+  th { font-weight: 600; position: sticky; top: 0; background: Canvas; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.url { max-width: 28rem; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+  tr[aria-selected="true"] td { background: color-mix(in srgb, Highlight 22%, transparent); }
+  #streams tbody tr { cursor: pointer; }
+  #detail { padding: 8px; }
+  #detail h2 { font-size: 12px; margin: 0 0 6px; overflow-wrap: anywhere; }
+  td.text { font-family: ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .long { color: #D4003B; font-weight: 600; }
+  :root.dark .long { color: #FF6B8B; }
+  p.empty { padding: 8px; margin: 0; }
+</style>
+<header>
+  <button id="record" type="button">Record</button>
+  <button id="reload" type="button">Reload and record</button>
+  <button id="clear" type="button">Clear</button>
+  <span id="status" role="status">Press Record, then make the page stream: send a chat message or open a live feed.</span>
+</header>
+<table id="streams" hidden>
+  <thead><tr><th>Request</th><th>Kind</th><th class="num">Headers</th><th class="num">First chunk</th><th class="num">Chunks</th><th class="num">Longest gap</th><th class="num">Total</th><th>Tape</th></tr></thead>
+  <tbody></tbody>
+</table>
+<p class="empty" id="empty" hidden>No streamed responses yet. Stream Recorder watches fetch responses sent as server-sent events, NDJSON or plain text, and EventSource connections.</p>
+<section id="detail" hidden>
+  <h2></h2>
+  <table>
+    <thead><tr><th class="num">#</th><th class="num">At</th><th class="num">Gap</th><th class="num">Bytes</th><th>Text</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+<script src="panel.js" type="module"></script>
+</html>
