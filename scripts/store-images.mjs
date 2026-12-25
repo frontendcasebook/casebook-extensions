@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { tape } from '../extensions/stream-recorder/tape.js';
-import { freePort } from '../test/bidi.mjs';
+import { openDevTools } from '../test/devtools.mjs';
 
 const INK = '#2D2A3E';
 const SAGE = '#7CA897';
@@ -133,48 +133,11 @@ async function streamRecorderCaptures() {
     res.setHeader('content-type', 'text/html').end(CHAT);
   }).listen(0);
   const base = `http://app.example.com`;
-  const der = generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({ type: 'spki', format: 'der' });
-  const id = [...createHash('sha256').update(der).digest('hex').slice(0, 32)].map((c) => 'abcdefghijklmnop'[parseInt(c, 16)]).join('');
-  const dir = await mkdtemp(join(tmpdir(), 'stream-recorder-shots-'));
-  await cp('extensions/stream-recorder', dir, { recursive: true });
-  const manifest = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8'));
-  await writeFile(join(dir, 'manifest.json'), JSON.stringify({ ...manifest, key: der.toString('base64') }));
-  const port = await freePort();
-  const context = await chromium.launchPersistentContext('', { channel: 'chromium', viewport: { width: 1184, height: 230 }, args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--auto-open-devtools-for-tabs', `--remote-debugging-port=${port}`, `--host-resolver-rules=MAP app.example.com:80 127.0.0.1:${server.address().port}`] });
-  const sockets = [];
-  const target = async (find) => {
-    for (let i = 0; i < 80; i++, await wait(100)) {
-      const t = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(find);
-      if (t) return t;
-    }
-    throw new Error('DevTools target not found');
-  };
-  const connect = async ({ webSocketDebuggerUrl }) => {
-    const ws = new WebSocket(webSocketDebuggerUrl);
-    sockets.push(ws);
-    await new Promise((open) => (ws.onopen = open));
-    let n = 0;
-    const pending = new Map();
-    ws.onmessage = (e) => {
-      const d = JSON.parse(e.data);
-      pending.get(d.id)?.(d.result);
-    };
-    const send = (method, params = {}) => new Promise((done) => (pending.set(++n, done), ws.send(JSON.stringify({ id: n, method, params }))));
-    return { send, run: (expression) => send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }).then((r) => r.result.value) };
-  };
-  const app = await context.newPage();
+  const browser = await openDevTools('extensions/stream-recorder', { viewport: { width: 1184, height: 230 }, args: [`--host-resolver-rules=MAP app.example.com:80 127.0.0.1:${server.address().port}`] });
+  const app = await browser.context.newPage();
   await app.goto(`${base}/chat`);
-  const devtools = await connect(await target((t) => t.url.startsWith('devtools://') && t.title.includes('/chat')));
+  const { devtools, panel } = await browser.panel('/chat', 'Streams', { undock: true });
   await devtools.send('Emulation.setDeviceMetricsOverride', { width: 1184, height: 430, deviceScaleFactor: 1, mobile: false });
-  await devtools.run(`(async () => {
-    const { InspectorView, DockController } = await import('./ui/legacy/legacy.js');
-    DockController.DockController.instance().setDockSide('undocked');
-    const view = InspectorView.InspectorView.instance();
-    const find = () => view.tabbedPane.tabIds().find((t) => t.endsWith('Streams'));
-    for (let i = 0; i < 60 && !find(); i++) await new Promise((r) => setTimeout(r, 100));
-    await view.showPanel(find());
-  })()`);
-  const panel = await connect(await target((t) => t.url === `chrome-extension://${id}/panel.html`));
   await panel.run(`new Promise((done) => { const t = setInterval(() => document.getElementById('reload') && (clearInterval(t), done()), 50); })`);
   await panel.run(`document.getElementById('reload').click()`);
   await app.waitForFunction(() => document.title === 'Done', null, { timeout: 15000 });
@@ -187,8 +150,44 @@ async function streamRecorderCaptures() {
   out.chunks = await shot();
   const chat = (await app.evaluate(() => window.__casebookStreams.take())).find((s) => s.url.endsWith('/api/chat'));
   out.tape = tape(chat);
-  for (const ws of sockets) ws.close();
-  await context.close();
+  await browser.close();
+  server.close();
+  return out;
+}
+
+const ORDERS = `<!doctype html><title>Orders</title><style>body{margin:0;padding:22px 28px;font:16px/1.5 system-ui,sans-serif;color:${INK};background:#fff}h1{font-size:22px;margin:0 0 10px}button{font:inherit;padding:6px 14px;border-radius:8px;border:2px solid ${INK};background:#EEF3F0}p{color:#555}</style>
+<h1>Your orders</h1><button id="load">Load orders</button><p id="list">Nothing loaded yet.</p>
+<script>document.getElementById('load').onclick = () => setTimeout(() => { const orders = undefined; document.getElementById('list').textContent = orders.map((o) => o.id).join(', '); });</script>`;
+
+async function consoleCoachCaptures() {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const server = createServer((req, res) => res.setHeader('content-type', 'text/html').end(ORDERS)).listen(0);
+  const browser = await openDevTools('extensions/console-coach', { viewport: { width: 1184, height: 230 }, args: [`--host-resolver-rules=MAP shop.example.com:80 127.0.0.1:${server.address().port}`] });
+  const app = await browser.context.newPage();
+  await app.goto('http://shop.example.com/orders');
+  const { devtools, panel } = await browser.panel('/orders', 'Coach', { undock: true });
+  await devtools.send('Emulation.setDeviceMetricsOverride', { width: 1184, height: 430, deviceScaleFactor: 1, mobile: false });
+  await panel.run(`new Promise((done) => { const t = setInterval(() => document.getElementById('status').textContent.startsWith('Watching') && (clearInterval(t), done()), 50); })`);
+  await app.click('#load');
+  await panel.run(`new Promise((done) => { const t = setInterval(() => { const b = document.querySelector('#errors button'); if (b) { clearInterval(t); b.click(); done(); } }, 50); })`);
+  const fill = (answers) => panel.run(`for (const [id, text] of Object.entries(${JSON.stringify(answers)})) document.getElementById(id).value = text;`);
+  await fill({ repeat: 'Open Your orders and press Load orders.', where: 'orders.js line 3, the click handler, my own code.', guess: 'I think orders is undefined because the list has not loaded when I map it.' });
+  await panel.run(`document.getElementById('guess').focus()`);
+  await wait(300);
+  const shot = async () => `data:image/png;base64,${(await devtools.send('Page.captureScreenshot', { format: 'png' })).data}`;
+  const out = { app: `data:image/png;base64,${(await app.screenshot()).toString('base64')}`, ask: await shot() };
+  await fill({ test: 'Log orders just before the map, then press Load orders again.' });
+  await panel.run(`document.querySelector('#questions [type=submit]').click(); document.activeElement.blur()`);
+  await panel.run(`document.getElementById('how').scrollIntoView({ block: 'start' })`);
+  await wait(300);
+  out.hint = await shot();
+  await panel.run(`document.getElementById('paste').value = "Uncaught TypeError: can't access property \\"map\\", orders is undefined"; document.getElementById('use').click()`);
+  await fill({ repeat: 'Same steps, in Firefox.', where: 'orders.js line 3.', guess: 'The same bug: orders is undefined before it loads.', test: 'Log orders before the map.' });
+  await panel.run(`document.querySelector('#questions [type=submit]').click(); document.activeElement.blur()`);
+  await panel.run(`document.getElementById('how').scrollIntoView({ block: 'start' })`);
+  await wait(300);
+  out.firefox = await shot();
+  await browser.close();
   server.close();
   return out;
 }
@@ -212,6 +211,12 @@ SHOTS['stream-recorder'] = [
   ['1-list', 'Every streamed response with its timing: headers, first chunk, chunks, longest gap and total. Gaps of a second or more are red.', desktop(streams.app, devtoolsImage(streams.list))],
   ['2-chunks', 'Click a row to see each chunk: when it arrived, the gap before it, its size and its text. Here the reply stalls for 1.4 seconds mid-sentence.', desktop(streams.app, devtoolsImage(streams.chunks))],
   ['3-tape', 'Save turns the recording into an agent-tape script, each event with its time, so the same stream replays in your tests.', desktop(streams.app, codeBlock(streams.tape))],
+];
+const coach = await consoleCoachCaptures();
+SHOTS['console-coach'] = [
+  ['1-ask', 'Pick an error from the page, or paste one from the Console. Before any hint, it asks how to repeat it, where it is, your guess and one test.', desktop(coach.app, devtoolsImage(coach.ask))],
+  ['2-hint', 'Then it shows what the message means, what to check in DevTools, and the Casebook case that explains it. It all ships in the extension.', desktop(coach.app, devtoolsImage(coach.hint))],
+  ['3-browsers', 'It knows how Chrome, Firefox and Safari each word an error, so a message pasted from Firefox finds the same case. Your answers become a summary to paste when you ask for help.', desktop(coach.app, devtoolsImage(coach.firefox))],
 ];
 for (const [name, shots] of Object.entries(SHOTS)) {
   const out = `store/${name}`;

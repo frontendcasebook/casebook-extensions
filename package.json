@@ -15,6 +15,7 @@
     "node": ">=22"
   },
   "devDependencies": {
+    "@frontendcasebook/explain": "^0.1.2",
     "@frontendcasebook/layout-lint": "^0.1.1",
     "playwright": "^1.65.2",
     "web-ext": "^10.10.0"

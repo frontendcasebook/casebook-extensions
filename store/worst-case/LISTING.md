@@ -10,7 +10,7 @@ One package for every store: `npm run package` writes `dist/worst-case-<version>
 - **Support:** https://github.com/frontendcasebook/casebook-extensions/issues
 - **Privacy policy:** https://github.com/frontendcasebook/casebook-extensions/blob/main/PRIVACY.md
 - **Licence:** MIT
-- **Category:** Developer Tools (Chrome, Edge, Opera); Web Development (Firefox desktop and Android)
+- **Category:** Developer Tools (Chrome, Edge); Web Development (Opera, Firefox desktop and Android). Opera has no Developer Tools category.
 
 ### Description (Edge needs 250 to 10,000 characters; Opera asks how it is used and what it looks like)
 
@@ -61,7 +61,7 @@ Each screenshot is a real capture: the built extension in Chromium on a 390 px d
 ## Microsoft Edge Add-ons
 
 - **Search terms:** test data, edge cases, JSON, API, responsive design, web developer, QA
-- **Privacy:** the extension reads and rewrites page data on the device only. It collects and transmits no personal information. Link the privacy policy above.
+- **Privacy page:** Partner Center asks what Chrome asks. Give the same answers as in the Chrome Web Store section above: the single purpose, a justification for each permission, No to remote code, the same data usage boxes and all the certifications, then the privacy policy URL.
 - **Availability:** public, all markets.
 
 ## Opera add-ons

@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { tape, measure } from '../extensions/stream-recorder/tape.js';
+import { openDevTools } from './devtools.mjs';
 
 const recorder = await readFile('extensions/stream-recorder/recorder.js', 'utf8');
 const SSE = [
@@ -187,70 +188,24 @@ chrome.devtools = { panels: { themeName: 'default' }, inspectedWindow: { eval(ex
 });
 
 test("in Chromium's own DevTools the Streams panel records a stream that starts as the page loads", async () => {
-  const { freePort } = await import('./bidi.mjs');
-  const der = generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({ type: 'spki', format: 'der' });
-  const id = [...createHash('sha256').update(der).digest('hex').slice(0, 32)].map((c) => 'abcdefghijklmnop'[parseInt(c, 16)]).join('');
-  const dir = await mkdtemp(join(tmpdir(), 'stream-recorder-'));
-  await cp('extensions/stream-recorder', dir, { recursive: true });
-  const manifest = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8'));
-  await writeFile(join(dir, 'manifest.json'), JSON.stringify({ ...manifest, key: der.toString('base64') }));
-  const port = await freePort();
-  const context = await chromium.launchPersistentContext('', { channel: 'chromium', args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--auto-open-devtools-for-tabs', `--remote-debugging-port=${port}`] });
-  const sockets = [];
-  const targets = async () => (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  const until = async (find, what) => {
-    for (let i = 0; i < 60; i++, await wait(100)) {
-      const t = (await targets()).find(find);
-      if (t) return t;
-    }
-    assert.fail(`no ${what}`);
-  };
-  // DevTools' own pages, driven over the DevTools protocol.
-  const connect = async ({ webSocketDebuggerUrl }) => {
-    const ws = new WebSocket(webSocketDebuggerUrl);
-    sockets.push(ws);
-    await new Promise((open) => (ws.onopen = open));
-    let n = 0;
-    const pending = new Map();
-    ws.onmessage = (e) => {
-      const d = JSON.parse(e.data);
-      pending.get(d.id)?.(d);
-    };
-    return (expression) =>
-      new Promise((done) => {
-        pending.set(++n, done);
-        ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
-      }).then((d) => (d.result?.exceptionDetails ? assert.fail(JSON.stringify(d.result.exceptionDetails)) : d.result.result.value));
-  };
+  const browser = await openDevTools('extensions/stream-recorder');
   try {
-    const app = await context.newPage();
+    const app = await browser.context.newPage();
     await app.goto(`${base}/feed`);
-    const devtools = await connect(await until((t) => t.url.startsWith('devtools://') && t.title.includes('/feed'), 'DevTools window'));
-    const shown = await devtools(`(async () => {
-      const { InspectorView } = await import('./ui/legacy/legacy.js');
-      const view = InspectorView.InspectorView.instance();
-      const find = () => view.tabbedPane.tabIds().find((t) => t.startsWith('chrome-extension://${id}') && t.endsWith('Streams'));
-      for (let i = 0; i < 60 && !find(); i++) await new Promise((r) => setTimeout(r, 100));
-      const tab = find();
-      if (tab) await view.showPanel(tab);
-      return tab ?? view.tabbedPane.tabIds().join(', ');
-    })()`);
-    assert.equal(shown, `chrome-extension://${id}Streams`, 'DevTools has a Streams tab');
-    const panel = await connect(await until((t) => t.url === `chrome-extension://${id}/panel.html`, 'panel'));
-    await until((t) => t.type === 'page' && t.url === `${base}/feed`, 'app');
-    await panel(`new Promise((done) => { const t = setInterval(() => document.getElementById('reload') && (clearInterval(t), done()), 50); })`);
+    const { panel } = await browser.panel('/feed', 'Streams');
+    await browser.target((t) => t.type === 'page' && t.url === `${base}/feed`, 'app');
+    await panel.run(`new Promise((done) => { const t = setInterval(() => document.getElementById('reload') && (clearInterval(t), done()), 50); })`);
     const loaded = app.waitForEvent('load');
-    await panel(`document.getElementById('reload').click()`);
+    await panel.run(`document.getElementById('reload').click()`);
     await loaded;
     await app.waitForFunction(() => document.title === 'Feed loaded');
-    const rows = await panel(`new Promise((done) => { const t = setInterval(() => { const r = document.querySelector('#streams tbody tr'); if (r && /ms$/.test(r.cells[6].textContent)) { clearInterval(t); done([...r.cells].map((c) => c.textContent)); } }, 100); setTimeout(() => done(null), 5000); })`);
+    const rows = await panel.run(`new Promise((done) => { const t = setInterval(() => { const r = document.querySelector('#streams tbody tr'); if (r && /ms$/.test(r.cells[6].textContent)) { clearInterval(t); done([...r.cells].map((c) => c.textContent)); } }, 100); setTimeout(() => done(null), 5000); })`);
     assert.ok(rows, 'the panel shows the stream');
     assert.deepEqual(rows.slice(0, 2), ['GET /sse', 'SSE']);
     assert.equal(rows[4], '5');
     near(Number.parseInt(rows[5], 10), 500, 'longest gap shown in the panel');
   } finally {
-    for (const ws of sockets) ws.close();
-    await context.close();
+    await browser.close();
   }
 });
 

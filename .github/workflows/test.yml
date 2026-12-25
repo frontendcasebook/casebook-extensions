@@ -14,10 +14,10 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium firefox
+      - run: npx playwright install --with-deps chromium firefox webkit
       - name: web-ext lint
         run: npm run lint
-      - name: Chromium and Firefox
+      - name: Chromium, Firefox and WebKit
         run: xvfb-run -a npm test
       - name: Store packages build
         run: npm run package
