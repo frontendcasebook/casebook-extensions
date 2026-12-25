@@ -10,7 +10,21 @@ export async function overflowDetective() {
   return `(() => {\n${plain(await read('overflow.mjs'))}\n\n${plain(detective)}\n\ndetective(probe, explainOverflow, WHY);\n})();\n`;
 }
 
-export const FILES = { 'extensions/overflow-detective/detector.js': overflowDetective };
+export async function worstCase() {
+  const body = (await readFile(new URL('../src/worst-case-rewrite.js', import.meta.url), 'utf8')).trim();
+  return `(() => {\nconst VARIANT = sessionStorage.getItem('casebook-worst-case');\nif (!VARIANT) return;\n\n${plain(await read('fixtures.mjs'))}\n\n${body}\n})();\n`;
+}
+
+export async function worstCaseVariants() {
+  const { worstCases } = await import(new URL('fixtures.mjs', lib));
+  return `${JSON.stringify(worstCases({}).map(({ name, about }) => ({ name, about })), null, 2)}\n`;
+}
+
+export const FILES = {
+  'extensions/overflow-detective/detector.js': overflowDetective,
+  'extensions/worst-case/worst-case.js': worstCase,
+  'extensions/worst-case/variants.json': worstCaseVariants,
+};
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [file, make] of Object.entries(FILES)) await writeFile(new URL(`../${file}`, import.meta.url), await make());

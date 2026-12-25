@@ -42,7 +42,7 @@ Each screenshot is the real `detector.js` run on a 390 px demo page with made-up
 - **activeTab justification:** Gives access to the current tab only after the user clicks the toolbar button, so the extension can measure that page's elements. It never runs on any other tab or site.
 - **scripting justification:** Runs the measuring script, `detector.js` from the package, in the tab the user clicked on. Nothing is fetched from the network.
 - **Remote code:** No, I am not using remote code.
-- **Data usage:** tick none of the data types. Tick all three certifications: no selling or transfer to third parties beyond the approved uses, no use or transfer unrelated to the single purpose, no use or transfer for creditworthiness or lending.
+- **Data usage:** tick **Website content**: the extension reads the page's element sizes, CSS and text to measure it, on the device only, and keeps and sends nothing. Chrome's user data FAQ asks for this even when data never leaves the device. Tick all three certifications: no selling or transfer to third parties beyond the approved uses, no use or transfer unrelated to the single purpose, no use or transfer for creditworthiness or lending.
 - **Test instructions:** none needed; there is no sign-in. Open any page narrower than its content (for example a phone-width window) and click the button.
 
 ## Firefox Add-ons (AMO)
