@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Focus Trail",
+  "version": "1.0.0",
+  "description": "Focuses each tab stop on the page and flags the ones with no visible focus ring, and where Tab jumps against the reading order.",
+  "homepage_url": "https://frontendcasebook.com/tools/focus/",
+  "minimum_chrome_version": "121",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "Check this page's focus rings and Tab order",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "background": { "service_worker": "background.js", "scripts": ["background.js"] },
+  "permissions": ["activeTab", "scripting"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "focus-trail@frontendcasebook.com",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    },
+    "gecko_android": { "strict_min_version": "142.0" }
+  }
+}
