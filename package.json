@@ -1,0 +1,22 @@
+{
+  "name": "casebook-extensions",
+  "private": true,
+  "type": "module",
+  "description": "Browser extensions from The Frontend Casebook, one per job.",
+  "license": "MIT",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "icons": "node scripts/icons.mjs",
+    "lint": "node scripts/lint.mjs",
+    "package": "node scripts/package.mjs",
+    "test": "node --test 'test/*.test.mjs'"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@frontendcasebook/layout-lint": "^0.1.1",
+    "playwright": "^1.65.2",
+    "web-ext": "^10.10.0"
+  }
+}

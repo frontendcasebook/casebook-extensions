@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Overflow Detective",
+  "version": "1.0.0",
+  "description": "Outlines what makes a page scroll sideways or cuts text off, and names the CSS cause of each. Runs only when you click it.",
+  "homepage_url": "https://frontendcasebook.com/tools/overflow/",
+  "minimum_chrome_version": "121",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "Find what makes this page scroll sideways",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "background": { "service_worker": "background.js", "scripts": ["background.js"] },
+  "permissions": ["activeTab", "scripting"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "overflow-detective@frontendcasebook.com",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    },
+    "gecko_android": { "strict_min_version": "142.0" }
+  }
+}
