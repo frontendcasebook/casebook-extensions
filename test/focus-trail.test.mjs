@@ -16,7 +16,8 @@ const CSS = `body{margin:0;padding:16px;font:16px/1.4 sans-serif}
 .box{display:inline-block;width:16px;height:16px;border:1px solid}.sr:focus-visible+.box{outline:2px solid green}
 .field input{outline:none}.field:focus-within{box-shadow:0 0 0 2px green}
 .pair{display:grid;grid-template-columns:1fr 1fr}.next{grid-column:2}.back{grid-column:1;grid-row:1}
-.layout{display:grid;grid-template-columns:200px 1fr}.layout a{display:block}`;
+.layout{display:grid;grid-template-columns:200px 1fr}.layout a{display:block}
+.flat{display:contents;overflow:hidden}`;
 const SEED = `<a class="skip" href="#main">Skip to content</a>
 <header><a href="/">Home</a> <a href="/about">About</a></header>
 <nav class="tabs"><button>First</button><button>Second</button><button>Third</button></nav>
@@ -28,12 +29,12 @@ const SEED = `<a class="skip" href="#main">Skip to content</a>
 <details><summary>More</summary><button>Inside</button></details>
 <p><input type="radio" name="size" value="s"><input type="radio" name="size" value="m" checked><input type="radio" name="size" value="l"></p>
 <div class="pair"><a class="next" href="#n">Next</a><a class="back" href="#b">Back</a></div>
-<div class="layout"><aside><a href="#1">Side 1</a><a href="#2">Side 2</a><a href="#3">Side 3</a></aside><main id="main"><a href="#m">Main 1</a></main></div>
+<div class="layout"><aside><a href="#1">Side 1</a><a href="#2">Side 2</a><a href="#3">Side 3</a></aside><main id="main"><a href="#m">Main 1</a><div class="flat"><a href="#f">Flat</a></div></main></div>
 <input tabindex="3" placeholder="Promo code">`;
 const CLEAN = '<a href="/">Home</a> <button>Save</button> <input placeholder="Search">';
 const page = (body, css = '') => `<!doctype html><meta name="viewport" content="width=device-width"><style>${css}</style>${body}`;
 const EXPECTED = [
-  '21 tab stops. Tab jumps against the reading order 4 times. 3 stops show nothing when it has focus.',
+  '22 tab stops. Tab jumps against the reading order 4 times. 3 stops show nothing when it has focus.',
   'Tab 1 → 2 goes up, from "Promo code" to "Skip to content". tabindex="3" on input puts it ahead',
   'Tab 5 → 6 goes left, from "First" to "Second". flex-direction: row-reverse',
   'Tab 6 → 7 goes left, from "Second" to "Third". flex-direction: row-reverse',
@@ -78,6 +79,7 @@ test('on a seeded page it flags the order jumps with their cause, and the stops 
   await click(p);
   await p.locator('#casebook-focus-trail').waitFor({ state: 'attached' });
   const lines = await p.evaluate(READ);
+  assert.deepEqual(lines.filter((l) => l.includes('"Flat"')), [], 'a display: contents box clips nothing');
   assert.deepEqual(found(lines).filter((l) => l.startsWith('missing')), [], lines.join('\n'));
   assert.equal(lines.length, EXPECTED.length, lines.join('\n'));
   assert.equal(await p.locator('#casebook-focus-trail span').count(), 10, 'badges on the 7 stops the jumps touch and the 3 unseen ones');
@@ -107,7 +109,7 @@ test('it runs where a CSP blocks inline styles, and fades nothing in while it me
   await p.goto(`${base}/csp`);
   await click(p);
   await p.locator('#casebook-focus-trail').waitFor({ state: 'attached' });
-  assert.match((await p.evaluate(READ))[0], /^21 tab stops\./);
+  assert.match((await p.evaluate(READ))[0], /^22 tab stops\./);
   assert.equal(await p.evaluate(() => getComputedStyle(document.body).transitionProperty), 'all', 'the no-transition sheet is gone afterwards');
   await p.close();
 });
