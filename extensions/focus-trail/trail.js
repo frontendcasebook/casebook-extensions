@@ -83,6 +83,7 @@
     if (x + r.width <= 0 || y + r.height <= 0 || x >= docW || y >= docH) return 'it is off the page';
     for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
       const s = getComputedStyle(p);
+      if (s.display === 'contents') continue;
       if (Number(s.opacity) === 0) return `${p === el ? 'it has' : `${label(p)} has`} opacity: 0`;
       if (/inset\(\s*(50|100)%/.test(s.clipPath)) return `${label(p)} clips it away`;
       if (p !== el && /(hidden|clip)/.test(`${s.overflowX} ${s.overflowY}`)) {
